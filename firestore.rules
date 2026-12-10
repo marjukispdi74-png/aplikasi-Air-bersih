@@ -1,0 +1,136 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidBusinessConfig(data) {
+      return data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+             data.address is string && data.address.size() >= 1 && data.address.size() <= 150 &&
+             data.defaultTariff is int && data.defaultTariff >= 0 && data.defaultTariff <= 10000000 &&
+             data.targetCustomers is int && data.targetCustomers >= 1 && data.targetCustomers <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data) {
+      return data.customerNumber is string && data.customerNumber.size() >= 1 && data.customerNumber.size() <= 20 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.address is string && data.address.size() >= 1 && data.address.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.monthlyTariff is int && data.monthlyTariff >= 0 && data.monthlyTariff <= 10000000 &&
+             data.activeStatus in ['ACTIVE', 'INACTIVE'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWaterBill(data) {
+      return data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+             data.customerNumber is string && data.customerNumber.size() >= 1 && data.customerNumber.size() <= 20 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerAddress is string && data.customerAddress.size() >= 1 && data.customerAddress.size() <= 150 &&
+             data.period is string && data.period.size() >= 4 && data.period.size() <= 20 &&
+             data.periodLabel is string && data.periodLabel.size() >= 3 && data.periodLabel.size() <= 40 &&
+             data.amount is int && data.amount >= 0 && data.amount <= 10000000 &&
+             data.paymentStatus in ['UNPAID', 'PAID'] &&
+             data.receiptNumber is string && data.receiptNumber.size() <= 50 &&
+             data.paymentMethod in ['', 'TUNAI', 'TRANSFER'] &&
+             data.notes is string && data.notes.size() <= 200 &&
+             (
+               (data.paymentStatus == 'UNPAID' && !('paidAt' in data)) ||
+               (data.paymentStatus == 'PAID' && 'paidAt' in data && data.paidAt is timestamp && data.paidAt <= request.time && data.receiptNumber.size() >= 1 && data.paymentMethod in ['TUNAI', 'TRANSFER'])
+             ) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. User-Scoped Collections
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list, write: if false;
+
+      match /config/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         incoming().keys().hasAll(['businessName', 'address', 'defaultTariff', 'targetCustomers', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['businessName', 'address', 'defaultTariff', 'targetCustomers', 'createdAt', 'updatedAt']) &&
+                         isValidBusinessConfig(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         isValidBusinessConfig(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'address', 'defaultTariff', 'targetCustomers', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         incoming().keys().hasAll(['customerNumber', 'name', 'address', 'phone', 'monthlyTariff', 'activeStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['customerNumber', 'name', 'address', 'phone', 'monthlyTariff', 'activeStatus', 'createdAt', 'updatedAt']) &&
+                         isValidCustomer(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidCustomer(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['customerNumber', 'name', 'address', 'phone', 'monthlyTariff', 'activeStatus', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      match /bills/{billId} {
+        allow get: if isOwner(userId) && isValidId(billId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         incoming().keys().hasAll(['customerId', 'customerNumber', 'customerName', 'customerAddress', 'period', 'periodLabel', 'amount', 'paymentStatus', 'receiptNumber', 'paymentMethod', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['customerId', 'customerNumber', 'customerName', 'customerAddress', 'period', 'periodLabel', 'amount', 'paymentStatus', 'receiptNumber', 'paymentMethod', 'notes', 'paidAt', 'createdAt', 'updatedAt']) &&
+                         isValidWaterBill(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         isValidWaterBill(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().customerId == existing().customerId &&
+                         incoming().period == existing().period &&
+                         (
+                           // Action: Bayar tagihan belum lunas -> Lunas
+                           (existing().paymentStatus == 'UNPAID' &&
+                            incoming().paymentStatus == 'PAID' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'receiptNumber', 'paymentMethod', 'notes', 'amount', 'paidAt', 'updatedAt'])) ||
+                           // Action: Edit nominal atau catatan tagihan yang belum lunas
+                           (existing().paymentStatus == 'UNPAID' &&
+                            incoming().paymentStatus == 'UNPAID' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'notes', 'customerName', 'customerAddress', 'updatedAt']))
+                         );
+        allow delete: if isOwner(userId) && isValidId(billId);
+      }
+    }
+  }
+}

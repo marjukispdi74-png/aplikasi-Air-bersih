@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "BusinessConfig": {
+      "title": "BusinessConfig",
+      "description": "Konfigurasi profil Biro Air Bersih (Biro Marjuki, alamat RT 11, tarif flat Rp 50.000, target 150 pelanggan).",
+      "type": "object",
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "description": "Nama biro pengelola air bersih"
+        },
+        "address": {
+          "type": "string",
+          "description": "Alamat wilayah layanan biro"
+        },
+        "defaultTariff": {
+          "type": "integer",
+          "description": "Tarif flat bulanan dalam Rupiah (default 50000)"
+        },
+        "targetCustomers": {
+          "type": "integer",
+          "description": "Target jumlah pelanggan aktif (default 150)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat dibuat (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat diperbarui (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "businessName",
+        "address",
+        "defaultTariff",
+        "targetCustomers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Data pelanggan air bersih RT 11 Biro Marjuki.",
+      "type": "object",
+      "properties": {
+        "customerNumber": {
+          "type": "string",
+          "description": "Nomor urut pelanggan (mis. 001 - 150)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama lengkap pelanggan"
+        },
+        "address": {
+          "type": "string",
+          "description": "Alamat pelanggan (mis. RT 11)"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Nomor telepon atau WhatsApp pelanggan"
+        },
+        "monthlyTariff": {
+          "type": "integer",
+          "description": "Tarif flat bulanan pelanggan dalam Rupiah"
+        },
+        "activeStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE"],
+          "description": "Status keaktifan pelanggan"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat dibuat (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat diperbarui (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "customerNumber",
+        "name",
+        "address",
+        "phone",
+        "monthlyTariff",
+        "activeStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaterBill": {
+      "title": "WaterBill",
+      "description": "Tagihan dan transaksi pembayaran air bersih bulanan per pelanggan.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "ID dokumen pelanggan terkait"
+        },
+        "customerNumber": {
+          "type": "string",
+          "description": "Nomor pelanggan"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Nama pelanggan"
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Alamat pelanggan"
+        },
+        "period": {
+          "type": "string",
+          "description": "Periode tagihan YYYY-MM (mis. 2026-12)"
+        },
+        "periodLabel": {
+          "type": "string",
+          "description": "Label periode terbaca (mis. Desember 2026)"
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Nominal tagihan flat dalam Rupiah (default 50000)"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["UNPAID", "PAID"],
+          "description": "Status pelunasan tagihan"
+        },
+        "receiptNumber": {
+          "type": "string",
+          "description": "Nomor struk pembayaran saat lunas"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["", "TUNAI", "TRANSFER"],
+          "description": "Metode pembayaran yang digunakan"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan pembayaran"
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pelunasan (opsional, hanya ada jika PAID)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat dibuat (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat diperbarui (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "customerId",
+        "customerNumber",
+        "customerName",
+        "customerAddress",
+        "period",
+        "periodLabel",
+        "amount",
+        "paymentStatus",
+        "receiptNumber",
+        "paymentMethod",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/BusinessConfig"
+      },
+      "description": "Profil dan pengaturan default Biro Marjuki milik pengguna terautentikasi"
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/Customer"
+      },
+      "description": "Daftar pelanggan air bersih RT 11 milik pengguna terautentikasi"
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": {
+        "$ref": "#/entities/WaterBill"
+      },
+      "description": "Catatan tagihan belum lunas dan transaksi pembayaran lunas milik pengguna terautentikasi"
+    }
+  }
+}

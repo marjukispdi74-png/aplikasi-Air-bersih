@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Biro Marjuki</string>
+    <string name="app_subtitle">Pembayaran Air Bersih • RT 11</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_unpaid">Belum Lunas</string>
+    <string name="nav_customers">Pelanggan</string>
+    <string name="nav_history_settings">Riwayat &amp; Printer</string>
+    <string name="action_new_transaction">Transaksi Baru</string>
+    <string name="action_generate_bills">Buat Tagihan Bulan Ini</string>
+    <string name="action_print_bluetooth">Cetak Bluetooth</string>
+    <string name="action_save_pdf">Simpan PDF</string>
+    <string name="action_share_pdf">Bagikan PDF</string>
+    <string name="action_pay_now">Bayar</string>
+    <string name="label_flat_tariff">Tarif Flat Rp 50.000 / bln</string>
+    <string name="status_paid">LUNAS</string>
+    <string name="status_unpaid">BELUM LUNAS</string>
+</resources>

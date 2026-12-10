@@ -1,0 +1,8 @@
+{
+  "name": "Air Bersih Mandiri ",
+  "description": "Aplikasi pembayaran tagihan air bersih Biro Marjuki RT 11 (150 pelanggan) dengan tarif flat Rp 50.000, riwayat belum lunas, simpan PDF, dan cetak struk printer Bluetooth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
